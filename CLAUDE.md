@@ -31,7 +31,8 @@ dice sets and positions against fair dice, a webcam that reads the dice, and a s
   edge-tts > browser; personal calls; the browser sound mix and crowd reactions).
 - **Live at https://craps.kbmoto.net.** The server is the old Dell Inspiron 15-3567, now Ubuntu Server (booting
   in Legacy BIOS mode, Secure Boot off; Dell's Auto OS Recovery is turned off) running the app with
-  `docker compose` from `~/src/CrapsTrainer`, behind a Cloudflare Tunnel (route `craps.kbmoto.net` -> `http://web:8000`).
+  `docker compose` from `/srv/crapstrainer` (since 2026-12-12; a clone of `main` holding the live `.env` and `data/`,
+  like GGScheduler's copies in `/srv/ggscheduler`), behind a Cloudflare Tunnel (route `craps.kbmoto.net` -> `http://web:8000`).
   `.env` there holds the Resend SMTP key, the Turnstile keys and the tunnel token. Sign-in emails work.
 - **The server is on the owner's Tailscale** as `kbmoto-server` (key expiry off, so it stays signed in), added
   2026-11-05. `ssh kenn@kbmoto-server` works from the owner's machines on the tailnet (the dev laptop, and the work
@@ -153,7 +154,10 @@ dice sets and positions against fair dice, a webcam that reads the dice, and a s
   `CRAPS_CAMERA_USERS` address) with the sender as Reply-To; a bug report adds the browser, screen and tab.
 - **Room noise is off for now** (`ROOM_NOISE = false` in `app.js`, which also hides its switch and slider). The
   owner asked for it; crowd reactions still play.
-- Testing changes: `python -m web` from the server's checkout listens on `127.0.0.1:8001` and serves `web/static`
+- Deploying: `git pull && docker compose up -d --build` in `/srv/crapstrainer`. `~/src/CrapsTrainer` is the clone
+  to edit in: it has no `.env` or `data/`, so it can never be the live copy. The nightly backup crontab lines `cd` to
+  `/srv/crapstrainer`.
+- Testing changes: `python -m web` from the editing clone listens on `127.0.0.1:8001` and serves `web/static`
   straight from the files; reach it from the dev laptop with `ssh -N -L 8001:127.0.0.1:8001 kenn@192.168.1.185`.
 - Never tried for real yet: edge-tts, ElevenLabs and Kokoro.
 
