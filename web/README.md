@@ -336,6 +336,8 @@ For each line, the server uses the best voice it can, in this order, and keeps w
    ```
    Use the names exactly as the Stickman list shows them; each voice's ID is on its page under *Voices*
    in ElevenLabs. The fixed lines are about 4,000 characters per voice, made once.
+   They're made with `eleven_v3`, which acts out directions like *[gulps]*. A voice that sounds wrong there
+   (too high, too bright) can have its own model: `CRAPS_ELEVENLABS_MODELS=Precious (Gollum-ish)=eleven_multilingual_v2`.
 3. **Kokoro**, a free voice that runs on the server. Fetch its model once (about 340 MB):
    ```
    docker compose exec web python -m web.get_voices

@@ -87,6 +87,20 @@ def test_clip_address_changes_with_the_engine(monkeypatch):
     assert voice.remember_line("Ava", "Pay the line, five dollars.", "cheer", "elevenlabs") != call
 
 
+def test_a_voice_can_have_its_own_model(monkeypatch):
+    """Precious sounds like itself on v2: its lines go there (without [directions]), with new addresses."""
+    monkeypatch.setattr(config, "ELEVENLABS_KEY", "key")
+    monkeypatch.setattr(config, "ELEVENLABS_VOICES", {"Ava": "voice-id", "Brian": "other-id"})
+    before = voice.clip_url("Ava", "out_0")
+    monkeypatch.setattr(config, "ELEVENLABS_MODELS", {"Ava": "eleven_multilingual_v2"})
+    assert voice.clip_url("Ava", "out_0") != before
+    _, (words, _, model) = voice.eleven_args("[crying] Seven out!", "hype", "Ava")
+    assert (words, model) == ("Seven out!", "eleven_multilingual_v2")
+    assert voice.eleven_args("Seven out!", "hype", "Brian")[1] == ("[excited] Seven out!", "other-id", "eleven_v3")
+    assert voice.eleven_model("Ava", fast=True) == config.ELEVENLABS_FAST_MODEL     # personal calls stay quick
+    assert voice.VOICE_SETTINGS["eleven_multilingual_v2"]["similarity_boost"] == 0.85
+
+
 def test_stand_in_clip_is_not_the_best(monkeypatch, tmp_path):
     """When ElevenLabs refuses a line the next engine stands in, and the page is told not to keep it."""
     import asyncio
