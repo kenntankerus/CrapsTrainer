@@ -85,10 +85,19 @@ FEEDBACK_PER_DAY = 20              # reports per account per day, so a stuck but
 # are made as they're needed, so only the accounts in CRAPS_PREMIUM_USERS get them from ElevenLabs, and no more
 # than CRAPS_ELEVENLABS_DAILY_CHARS characters a day go to it in all.
 ELEVENLABS_KEY = _get("ELEVENLABS_API_KEY") or os.environ.get("ELEVENLABS_API_KEY", "").strip()
-ELEVENLABS_VOICES = dict(
-    (name.strip(), voice_id.strip()) for name, _, voice_id in
-    (pair.partition("=") for pair in _get("ELEVENLABS_VOICES").split(";")) if name.strip() and voice_id.strip())
+
+
+def _named(setting):
+    """'Name=value; Name=value' -> {name: value}."""
+    return dict((name.strip(), value.strip()) for name, _, value in
+                (pair.partition("=") for pair in _get(setting).split(";")) if name.strip() and value.strip())
+
+
+ELEVENLABS_VOICES = _named("ELEVENLABS_VOICES")
 ELEVENLABS_MODEL = _get("ELEVENLABS_MODEL", "eleven_v3")                 # the stickman's fixed lines
+# A character whose voice sounds more like itself on another model (Name=model; Name=model). A voice designed
+# for Precious came out too high and bright on v3, which acts out [excited]; eleven_multilingual_v2 kept it.
+ELEVENLABS_MODELS = _named("ELEVENLABS_MODELS")
 ELEVENLABS_FAST_MODEL = _get("ELEVENLABS_FAST_MODEL", "eleven_flash_v2_5")   # personal calls, made while you wait
 ELEVENLABS_DAILY_CHARS = int(_get("ELEVENLABS_DAILY_CHARS", "20000") or 0)
 # How many lines are sent to ElevenLabs at once: each plan has a limit (Free 2, Starter 3), and a request past it

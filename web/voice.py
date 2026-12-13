@@ -41,6 +41,11 @@ KOKORO_VOICES = {"Andrew": ("am_michael", 1.0), "Brian": ("am_fenrir", 1.0), "Av
 KOKORO_FILES = ("kokoro-v1.0.onnx", "voices-v1.0.bin")
 DIRECTED = ("eleven_v4", "eleven_v3")                         # ElevenLabs models that act out [stage directions]
 MOOD_DIRECTIONS = {"hype": "[excited]", "down": "[sighs]"}    # as make_voice_pack.py adds them
+# How ElevenLabs is asked to speak, by model. v2 doesn't act out directions, so it gets a little style instead,
+# and more similarity to keep the voice close to the one designed (what sounded best for Precious).
+VOICE_SETTINGS = {"eleven_multilingual_v2": {"stability": 0.5, "similarity_boost": 0.85, "style": 0.2,
+                                             "use_speaker_boost": True}}
+DEFAULT_SETTINGS = {"stability": 0.5, "similarity_boost": 0.75}
 
 
 def spoken(text, voice):
@@ -90,7 +95,7 @@ def engine_tag(voice, engine, fast=False):
     .env (a voice remade in ElevenLabs) counts as a change."""
     if engine != "elevenlabs":
         return engine
-    model = config.ELEVENLABS_FAST_MODEL if fast else config.ELEVENLABS_MODEL
+    model = eleven_model(voice, fast)
     made_by = f"{config.ELEVENLABS_VOICES.get(voice, '')}|{model}"
     return "elevenlabs-" + hashlib.sha1(made_by.encode()).hexdigest()[:8]
 
@@ -194,8 +199,15 @@ def eleven_text(text, mood, model):
     return f"{MOOD_DIRECTIONS[mood]} {text}"
 
 
+def eleven_model(voice, fast=False):
+    """The model a voice's lines are made with: personal calls are made while you wait, on the fast one."""
+    if fast:
+        return config.ELEVENLABS_FAST_MODEL
+    return config.ELEVENLABS_MODELS.get(voice, config.ELEVENLABS_MODEL)
+
+
 def eleven_args(text, mood, voice, fast=False):
-    model = config.ELEVENLABS_FAST_MODEL if fast else config.ELEVENLABS_MODEL
+    model = eleven_model(voice, fast)
     voice_id = config.ELEVENLABS_VOICES[voice]
     words = eleven_text(text, mood, model)
     return _cache(f"eleven|{voice_id}|{model}|{words}", ".mp3"), (words, voice_id, model)
@@ -220,7 +232,7 @@ BUSY_WAITS = (1, 3, 6)          # seconds before trying again when ElevenLabs sa
 
 def _eleven_make(path, words, voice_id, model):
     body = json.dumps({"text": words, "model_id": model,
-                       "voice_settings": {"stability": 0.5, "similarity_boost": 0.75}}).encode()
+                       "voice_settings": VOICE_SETTINGS.get(model, DEFAULT_SETTINGS)}).encode()
     request = urllib.request.Request(
         f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}?output_format=mp3_44100_128", data=body,
         headers={"xi-api-key": config.ELEVENLABS_KEY, "Content-Type": "application/json", "Accept": "audio/mpeg"})
